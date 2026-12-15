@@ -9,6 +9,7 @@ import Step2_Service from '../components/steps/Step2_Service';
 import Step3_Scheduler from '../components/steps/Step3_Scheduler';
 import Step4_Contact from '../components/steps/Step4_Contact';
 import ProgressIndicator from '@/components/ProgressIndicator';
+import { PHONE_DISPLAY, PHONE_HREF } from '@/config/business';
 
 import { z } from 'zod';
 
@@ -183,6 +184,9 @@ export default function SchedulePage() {
             <h2 className="text-2xl font-bold text-green-600">Request Submitted!</h2>
             <p className="mt-2 text-gray-600">Your ticket ID is: <span className="font-mono bg-gray-100 p-1 rounded">{submitSuccess?.ticket_id}</span></p>
             <p className="mt-4">We will be in touch shortly to confirm your appointment.</p>
+            <p className="mt-2 text-gray-600">
+              Questions? Call us at <a href={PHONE_HREF} className="font-semibold text-orange-600 underline">{PHONE_DISPLAY}</a>.
+            </p>
           <Link to="/">
         
         <Button 
@@ -200,7 +204,21 @@ export default function SchedulePage() {
   // close renderCurrentStep  
 
   return (
-    <div className="bg-gray-100 min-h-screen p-4 sm:p-8">
+    <div className="bg-gray-100 min-h-screen">
+      <header className="sticky top-0 z-50 bg-slate-900/95 backdrop-blur text-white border-b border-white/10">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 p-4">
+          <Link to="/" className="text-lg md:text-2xl font-bold tracking-tight">
+            Sun State Appliance Repair
+          </Link>
+          <a
+            href={PHONE_HREF}
+            className="shrink-0 bg-amber-500 text-slate-900 px-4 py-2 rounded-full font-semibold shadow hover:bg-amber-400 transition text-sm md:text-base"
+          >
+            <span className="hidden sm:inline">Prefer to call? </span>{PHONE_DISPLAY}
+          </a>
+        </div>
+      </header>
+      <div className="p-4 sm:p-8">
       <div className="w-full max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-6 sm:p-8">
         
         <ProgressIndicator steps={WIZARD_STEPS} currentStep={step} />
@@ -208,6 +226,7 @@ export default function SchedulePage() {
         <div className="mt-8 border-t border-gray-200 pt-8">
           {renderCurrentStep()}
         </div>
+      </div>
       </div>
     </div>
   );

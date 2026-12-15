@@ -4,7 +4,7 @@ import json
 import uuid
 import requests
 import re # 1. Import the regular expression module
-from datetime import date as _date
+from datetime import date as _date, datetime as _datetime, timedelta as _timedelta, timezone as _timezone
 
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "handyman_orm.settings")
@@ -20,6 +20,29 @@ from intake_email import (
 
 app = Flask(__name__)
 CORS(app)
+
+# Arizona does not observe daylight saving time, so it is always UTC-7.
+ARIZONA_TZ = _timezone(_timedelta(hours=-7))
+# Days we do not take appointments: "MM-DD" every year, or "YYYY-MM-DD".
+# Keep in sync with CLOSED_DATES in frontend/src/config/business.js.
+CLOSED_DATES = {"12-25"}
+# Hour (Arizona time, 24h) each window starts; it can't be booked after that.
+SLOT_START_HOURS = {"Morning": 8, "Afternoon": 12}
+
+
+def booking_unavailable_reason(appointment_date, slot, now=None):
+    """Return why this date/slot can't be booked, or None if it's fine."""
+    now = now or _datetime.now(ARIZONA_TZ)
+    iso = appointment_date.isoformat()
+    if iso in CLOSED_DATES or iso[5:] in CLOSED_DATES:
+        return "We are closed on that date. Please choose another day."
+    today = now.date()
+    if appointment_date < today:
+        return "That date has already passed. Please choose another day."
+    if appointment_date == today and now.hour + now.minute / 60 >= SLOT_START_HOURS[slot]:
+        return f"The {slot} window has already started today. Please choose a later time."
+    return None
+
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 APPLIANCES_FILE = os.path.join(BASE_DIR, "info_jsons", "appliances.json")
@@ -63,11 +86,14 @@ def intake_request():
     if not appointment_date:
         return jsonify({"error": "appointment_date is required"}), 400
 
-    # Coerce slot to allowed choices
     allowed_slots = [choice[0] for choice in models.IntakeLog.TWIN_CHOICES]
     if not slot or slot not in allowed_slots:
-        slot = allowed_slots[0]
-    
+        return jsonify({"error": "Please choose a Morning or Afternoon time window"}), 400
+
+    reason = booking_unavailable_reason(appointment_date, slot)
+    if reason:
+        return jsonify({"error": reason}), 400
+
     ticket_id = uuid.uuid4().hex
 
     try:
