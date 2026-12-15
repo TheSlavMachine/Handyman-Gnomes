@@ -1,28 +1,23 @@
 // src/main.jsx
-
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { createRoot, hydrateRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
 import './index.css';
+import AppRoutes from './AppRoutes.jsx';
 
-
-import App from './App.jsx';
-import SchedulePage from './pages/SchedulePage.jsx'; 
-
-
-const router = createBrowserRouter([
-  { 
-    path: '/', 
-    element: <App /> 
-  },
-  { 
-    path: '/schedule', 
-    element: <SchedulePage /> 
-  },
-]);
-
-createRoot(document.getElementById('root')).render(
+const app = (
   <StrictMode>
-    <RouterProvider router={router} />
-  </StrictMode>,
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
+  </StrictMode>
 );
+
+const root = document.getElementById('root');
+// Production pages are prerendered to HTML (scripts/prerender.mjs): hydrate them.
+// In `npm run dev` the root is empty, so render from scratch.
+if (root.hasChildNodes()) {
+  hydrateRoot(root, app);
+} else {
+  createRoot(root).render(app);
+}

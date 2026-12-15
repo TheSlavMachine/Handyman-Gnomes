@@ -1,29 +1,43 @@
 // Location.jsx
-import { MapContainer, TileLayer, GeoJSON, useMap } from 'react-leaflet';
-import { useEffect } from 'react';
-import L from 'leaflet';
-import "leaflet/dist/leaflet.css";
-import phoenixArea from '../data/real_map.json';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { PHONE_DISPLAY, PHONE_HREF, SERVICE_CITIES } from '@/config/business';
 
-function FitBounds({ geoData }) {
-  const map = useMap();
+// The map library and its data are large, so they load only when the visitor
+// scrolls near this section. Search engines still get the city list as text.
+const ServiceAreaMap = lazy(() => import('./ServiceAreaMap'));
 
+function MapPlaceholder() {
+  return (
+    <div className="flex h-[400px] items-center justify-center bg-amber-50 text-amber-800 text-sm">
+      Loading service area map…
+    </div>
+  );
+}
+
+function LazyMap() {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
   useEffect(() => {
-    const geoJsonLayer = L.geoJSON(geoData);
-    map.fitBounds(geoJsonLayer.getBounds());
-  }, [map, geoData]);
-
-  return null;
+    if (!('IntersectionObserver' in window)) { setVisible(true); return; }
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) { setVisible(true); observer.disconnect(); } },
+      { rootMargin: '400px' }
+    );
+    if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={ref}>
+      {visible ? (
+        <Suspense fallback={<MapPlaceholder />}><ServiceAreaMap /></Suspense>
+      ) : (
+        <MapPlaceholder />
+      )}
+    </div>
+  );
 }
 
 function Location() {
-  const geoJsonStyle = {
-    color: '#d97706',
-    fillColor: '#fbbf24',
-    fillOpacity: 0.45,
-    weight: 2,
-  };
-
   return (
     <section id="location" className="py-8 md:py-12 px-4 md:px-8 bg-gradient-to-b from-gray-50 to-white">
       <div className="max-w-6xl mx-auto">
@@ -42,14 +56,7 @@ function Location() {
           {/* Map container */}
           <div className="lg:w-2/3 relative z-0">
             <div className="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200">
-              <MapContainer style={{ height: "400px", width: "100%" }}>
-                <TileLayer
-                  attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a>'
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-                <GeoJSON data={phoenixArea} style={geoJsonStyle} />
-                <FitBounds geoData={phoenixArea} />
-              </MapContainer>
+              <LazyMap />
             </div>
           </div>
 
@@ -65,7 +72,7 @@ function Location() {
               </div>
               
               <div className="grid grid-cols-1 gap-2">
-                {["Phoenix", "Scottsdale", "Tempe", "Mesa", "Chandler", "Gilbert"].map((city, index) => (
+                {SERVICE_CITIES.map((city, index) => (
                   <div key={city} className="flex items-center p-2 bg-gray-50 rounded-lg hover:bg-amber-50 transition-colors duration-200">
                     <div className="w-6 h-6 bg-amber-500 text-white rounded-full flex items-center justify-center text-xs font-semibold mr-3">
                       {index + 1}
@@ -95,11 +102,11 @@ function Location() {
               Call us to check if we serve your area!
             </p>
             <a
-              href="tel:+14804579660"
+              href={PHONE_HREF}
               className="inline-flex items-center bg-amber-500 text-slate-900 px-6 py-3 rounded-lg shadow-lg hover:bg-amber-400 transform hover:scale-105 transition-all duration-200 font-semibold"
             >
               <span className="mr-2">📞</span>
-              Call (480) 457-9660
+              Call {PHONE_DISPLAY}
             </a>
           </div>
         </div>

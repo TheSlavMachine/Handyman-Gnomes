@@ -17,6 +17,7 @@ function App() {
     <div className="font-sans">
       {/* The onScheduleClick prop is removed, as the buttons are now simple links. */}
       <Navbar />
+      <main>
       <Hero />
 
       <HowItWorks />
@@ -32,6 +33,7 @@ function App() {
     
       <Testimonials />
 
+      </main>
       <Footer />
     </div>
   );

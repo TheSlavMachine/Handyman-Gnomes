@@ -27,3 +27,15 @@ export const TIME_SLOTS = [
   { id: 'Morning', label: 'Morning', time: '8am - 12pm', startHour: 8, endHour: 12 },
   { id: 'Afternoon', label: 'Afternoon', time: '12pm - 5pm', startHour: 12, endHour: 17 },
 ];
+
+export const BUSINESS_NAME = 'Sun State Appliance Repair';
+
+// Production address of the site, used for canonical URLs and the sitemap.
+export const SITE_URL = 'https://sunstatear.com';
+
+export const SERVICE_CITIES = ['Phoenix', 'Scottsdale', 'Tempe', 'Mesa', 'Chandler', 'Gilbert'];
+
+export const BRANDS = [
+  'Samsung', 'LG', 'Whirlpool', 'GE', 'Bosch', 'Thermador', 'KitchenAid',
+  'Maytag', 'Viking', 'Sub-Zero', 'Kenmore', 'Miele',
+];
