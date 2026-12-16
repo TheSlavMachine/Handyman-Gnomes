@@ -8,10 +8,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { format } from 'date-fns';
-import { Link } from 'react-router-dom';
+import { PHONE_DISPLAY, SERVICE_FEE_AMOUNT } from '@/config/business';
+
+const SERVICE_FEE_TEXT = SERVICE_FEE_AMOUNT != null
+  ? `The trip & diagnostic fee is $${SERVICE_FEE_AMOUNT} per visit and is nonrefundable.`
+  : `A nonrefundable trip & diagnostic fee applies to every visit. Call ${PHONE_DISPLAY} for the current amount.`;
 
 const DISCLAIMERS = [
-  "A service fee will be applied to all appointments.",
+  SERVICE_FEE_TEXT,
   "Cancellation within 24 hours may incur a fee.",
   "An exact arrival time will be confirmed via email.",
 ];

@@ -4,52 +4,54 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from 'date-fns';
 import { useEffect } from 'react';
+import { TIME_SLOTS } from '@/config/business';
+import { availableSlots, firstAvailableDate, isDateUnavailable } from '@/lib/scheduling';
 
 function cn(...classes) {
   return classes.filter(Boolean).join(' ');
 }
 
-const TIME_SLOTS = [
-  { id: "Morning", label: "Morning", time: "8am - 12pm" },
-  { id: "Afternoon", label: "Afternoon", time: "12pm - 5pm" },
-];
-
 export default function Step3_Scheduler({ formData, setFormData, nextStep, prevStep }) {
   const handleDateSelect = (date) => {
     if (!date || Number.isNaN(date.getTime())) return;
-    setFormData(prev => ({ 
-      ...prev, 
+    const stillOpen = availableSlots(date).map((slot) => slot.id);
+    setFormData(prev => ({
+      ...prev,
       appointmentDate: date,
-      appointmentDateString: format(date, 'yyyy-MM-dd') 
+      appointmentDateString: format(date, 'yyyy-MM-dd'),
+      // Drop a previously chosen window that isn't offered on the new date.
+      timeWindow: stillOpen.includes(prev.timeWindow) ? prev.timeWindow : '',
     }));
   };
 
   useEffect(() => {
-    if (!formData.appointmentDate) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      for (let i = 0; i < 60; i++) {
-        const d = new Date(today);
-        d.setDate(today.getDate() + i);
-        if (!(d < new Date(new Date().setDate(new Date().getDate() - 1)))) {
-          setFormData(prev => ({
-            ...prev,
-            appointmentDate: d,
-            appointmentDateString: format(d, 'yyyy-MM-dd'),
-          }));
-          break;
-        }
-      }
+    // Pick the first bookable date, or replace a saved date that is no longer
+    // bookable (e.g. the customer came back to this step after a slot started).
+    if (!formData.appointmentDate || isDateUnavailable(formData.appointmentDate)) {
+      const d = firstAvailableDate();
+      setFormData(prev => ({
+        ...prev,
+        appointmentDate: d,
+        appointmentDateString: d ? format(d, 'yyyy-MM-dd') : '',
+        timeWindow: '',
+      }));
+    } else if (
+      formData.timeWindow &&
+      !availableSlots(formData.appointmentDate).some((slot) => slot.id === formData.timeWindow)
+    ) {
+      setFormData(prev => ({ ...prev, timeWindow: '' }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const openSlotIds = availableSlots(formData.appointmentDate).map((slot) => slot.id);
 
   const handleTimeSelect = (timeWindow) => {
     setFormData(prev => ({ ...prev, timeWindow }));
   };
   
-  const isNextDisabled = !formData.appointmentDate || !formData.timeWindow;
+  const isNextDisabled =
+    !formData.appointmentDate || !formData.timeWindow || !openSlotIds.includes(formData.timeWindow);
 
   return (
     <div className="grid gap-5 py-0">
@@ -65,7 +67,7 @@ export default function Step3_Scheduler({ formData, setFormData, nextStep, prevS
             selected={formData.appointmentDate}
             onSelect={handleDateSelect}
             required
-            disabled={(date) => date < new Date(new Date().setDate(new Date().getDate() - 1))}
+            disabled={(date) => isDateUnavailable(date)}
             className="rounded-md border p-2 w-full" 
           />
         </div>
@@ -77,21 +79,25 @@ export default function Step3_Scheduler({ formData, setFormData, nextStep, prevS
           </h4>
           <div className="grid grid-cols-1 gap-4">
             {TIME_SLOTS.map((slot) => {
-              const isSelected = formData.timeWindow === slot.id;
+              const isOpen = openSlotIds.includes(slot.id);
+              const isSelected = isOpen && formData.timeWindow === slot.id;
               return (
                 <button
                   key={slot.id}
                   type="button"
                   onClick={() => handleTimeSelect(slot.id)}
-                  disabled={!formData.appointmentDate}
+                  disabled={!isOpen}
                   className={cn(
                     'w-full rounded-md border p-4 text-left transition-colors',
-                    !formData.appointmentDate ? 'cursor-not-allowed bg-gray-100 text-gray-400' : '',
+                    !isOpen ? 'cursor-not-allowed bg-gray-100 text-gray-400' : '',
                     isSelected ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-accent'
                   )}
                 >
                   <p className="font-semibold">{slot.label}</p>
                   <p className="text-sm text-gray-600">{slot.time}</p>
+                  {formData.appointmentDate && !isOpen && (
+                    <p className="text-xs text-gray-500 mt-1">No longer available today</p>
+                  )}
                 </button>
               );
             })}
